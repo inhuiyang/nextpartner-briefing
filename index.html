@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 기업 브리핑 — NextPartner</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+  <link rel="stylesheet" href="dist/index.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    html, body { height: 100%; overflow: hidden; }
+    body { display: flex; flex-direction: column; }
+
+    #chat-layout { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+    #chat-messages { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #e5e5e5 transparent; }
+    #chat-messages::-webkit-scrollbar { width: 4px; }
+    #chat-messages::-webkit-scrollbar-track { background: transparent; }
+    #chat-messages::-webkit-scrollbar-thumb { background: #e5e5e5; border-radius: 4px; }
+
+    @keyframes msg-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .msg-in { animation: msg-in 0.22s ease-out; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+      30%            { transform: translateY(-5px); opacity: 1; }
+    }
+    .td { width:8px; height:8px; border-radius:50%; background:#999; display:inline-block; animation:bounce 1.4s infinite; }
+    .td:nth-child(2) { animation-delay: .2s; }
+    .td:nth-child(3) { animation-delay: .4s; }
+
+    #user-input { min-height: 56px !important; max-height: 140px; resize: none; }
+
+    .np-toast-wrap { bottom: 80px; }
+    @media (min-width: 768px) { .np-toast-wrap { bottom: 32px; } }
+
+    .tool-nav-scroll::-webkit-scrollbar { display: none; }
+    .tool-nav-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 브리핑 섹션 카드 */
+    .briefing-section {
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .briefing-section-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      background: #f5f5f5;
+      border-bottom: 1px solid #e5e5e5;
+    }
+    .issue-item {
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .issue-item:last-child { border-bottom: none; }
+    .qa-item {
+      padding: 14px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .qa-item:last-child { border-bottom: none; }
+    .source-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+    }
+    .caution-item {
+      display: flex;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .caution-item:last-child { border-bottom: none; }
+  </style>
+</head>
+<body class="font-base text-neutral-900 bg-neutral-50">
+
+<!-- ══════════════════════════════════════════
+     헤더
+══════════════════════════════════════════ -->
+<header class="np-header sticky top-0 z-50" style="flex-shrink:0;">
+  <!-- 모바일 헤더 -->
+  <div class="px-4 flex items-center h-14 gap-3 md:hidden">
+    <a href="#" class="flex items-center gap-2 shrink-0">
+      <img src="img/symbol.png" width="28" height="28" alt="NextPartner" />
+      <span class="text-lg font-bold text-neutral-900 tracking-tight">NextPartner</span>
+    </a>
+    <span class="np-badge np-badge-warning">구직자</span>
+    <div class="ml-auto flex items-center gap-2">
+      <div class="w-8 h-8 rounded-full bg-primary-100 overflow-hidden shrink-0">
+        <img src="https://i.pravatar.cc/32?img=12" alt="프로필" class="w-full h-full object-cover" />
+      </div>
+      <span class="text-sm text-neutral-600">양인희님</span>
+      <button class="flex items-center justify-center w-10 h-10 text-neutral-400 rounded-button hover:bg-neutral-50 hover:text-neutral-800 transition-colors" aria-label="로그아웃">
+        <i data-lucide="log-out" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </div>
+  <!-- 데스크탑 헤더 -->
+  <div class="np-header-inner hidden md:flex">
+    <div class="flex items-center gap-2 shrink-0">
+      <a href="#" class="flex items-center gap-2">
+        <img src="img/symbol.png" width="32" height="32" alt="NextPartner" />
+        <span class="text-2xl font-bold text-neutral-900 tracking-tight">NextPartner</span>
+      </a>
+      <span class="np-badge np-badge-warning">구직자</span>
+    </div>
+    <nav class="np-header-nav">
+      <button class="np-btn np-btn-primary np-btn-md">이력서·자기소개서</button>
+      <button class="np-btn np-btn-primary np-btn-md">인재풀 등록</button>
+      <a class="np-nav-link" href="#">일자리</a>
+      <a class="np-nav-link" href="#">프로젝트</a>
+      <a class="np-nav-link active" href="#">박람회</a>
+    </nav>
+    <div class="np-header-actions">
+      <div class="flex items-center gap-2">
+        <span class="text-base text-neutral-600">양인희님</span>
+      </div>
+      <button class="flex items-center justify-center w-10 h-10 text-neutral-400 rounded-button hover:bg-neutral-50 hover:text-neutral-800 transition-colors" aria-label="로그아웃">
+        <i data-lucide="log-out" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ── AI 도구 빠른 이동 ── -->
+<div class="bg-neutral-0 border-b border-neutral-200" style="flex-shrink:0;">
+  <div class="tool-nav-scroll overflow-x-auto">
+    <div class="flex items-center gap-2 px-4 md:px-6 py-3 w-max md:w-auto md:max-w-content md:mx-auto">
+      <button class="np-chip">
+        <i data-lucide="mic" class="w-4 h-4 shrink-0"></i>
+        AI 모의 면접
+      </button>
+      <button class="np-chip">
+        <i data-lucide="pencil-line" class="w-4 h-4 shrink-0"></i>
+        AI 자기소개
+      </button>
+      <button class="np-chip np-chip-active" aria-current="page">
+        <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i>
+        AI 기업 브리핑
+      </button>
+      <button class="np-chip">
+        <i data-lucide="camera" class="w-4 h-4 shrink-0"></i>
+        AI 증명사진
+      </button>
+      <button class="np-chip">
+        <i data-lucide="shirt" class="w-4 h-4 shrink-0"></i>
+        AI 복장 점검
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     채팅 레이아웃
+══════════════════════════════════════════ -->
+<div id="chat-layout">
+
+  <!-- 메시지 영역 -->
+  <div id="chat-messages" class="bg-neutral-50">
+    <div id="msg-inner" class="w-full max-w-2xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-5">
+    </div>
+    <div id="scroll-anchor"></div>
+  </div>
+
+  <!-- 입력 바 -->
+  <div id="input-bar" class="bg-neutral-0 border-t border-neutral-200" style="flex-shrink:0;">
+    <div class="w-full max-w-2xl mx-auto px-4 md:px-6 py-3 pb-[76px] md:pb-3">
+      <div class="flex gap-3 items-end">
+        <textarea
+          id="user-input"
+          class="np-textarea flex-1"
+          placeholder="입력하세요..."
+          rows="2"
+          disabled
+        ></textarea>
+        <button id="send-btn"
+                class="np-btn-icon np-btn-icon-lg np-btn-icon-primary shrink-0"
+                onclick="sendMessage()"
+                disabled
+                aria-label="전송">
+          <i data-lucide="send" style="width:22px;height:22px;"></i>
+        </button>
+      </div>
+      <p class="hidden md:block text-sm text-neutral-400 mt-2">Enter로 전송 · Shift+Enter로 줄바꿈</p>
+    </div>
+  </div>
+
+</div><!-- /chat-layout -->
+
+
+<!-- ══════════════════════════════════════════
+     하단 내비게이션 (모바일)
+══════════════════════════════════════════ -->
+<nav class="np-bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-50">
+  <button class="np-bottom-nav-item">
+    <i data-lucide="home" style="width:24px;height:24px;"></i>
+    <span class="np-bottom-nav-label">홈</span>
+  </button>
+  <button class="np-bottom-nav-item">
+    <i data-lucide="briefcase" style="width:24px;height:24px;"></i>
+    <span class="np-bottom-nav-label">채용</span>
+  </button>
+  <button class="np-bottom-nav-item active">
+    <i data-lucide="building-2" style="width:24px;height:24px;"></i>
+    <span class="np-bottom-nav-label">AI 브리핑</span>
+  </button>
+  <button class="np-bottom-nav-item">
+    <i data-lucide="user" style="width:24px;height:24px;"></i>
+    <span class="np-bottom-nav-label">내 정보</span>
+  </button>
+</nav>
+
+<!-- 토스트 -->
+<div class="np-toast-wrap" id="toast-wrap"></div>
+
+
+<script>
+// ════════════════════════════════════════════
+// 사용자 정보
+// ════════════════════════════════════════════
+const USER = { name: '양인희', company: '', job: '' };
+
+// ════════════════════════════════════════════
+// 상태
+// ════════════════════════════════════════════
+let chatState = 'init'; // init | company_input | job_input | briefing | complete
+
+// ════════════════════════════════════════════
+// DOM 참조
+// ════════════════════════════════════════════
+const msgInner     = document.getElementById('msg-inner');
+const scrollAnchor = document.getElementById('scroll-anchor');
+const userInput    = document.getElementById('user-input');
+const sendBtn      = document.getElementById('send-btn');
+
+// ════════════════════════════════════════════
+// 유틸
+// ════════════════════════════════════════════
+function esc(str) {
+  return String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function scrollBottom() {
+  requestAnimationFrame(function() {
+    scrollAnchor.scrollIntoView({ behavior: 'smooth' });
+  });
+}
+
+function setInput(enabled, placeholder) {
+  userInput.disabled = !enabled;
+  sendBtn.disabled   = !enabled;
+  if (placeholder) userInput.placeholder = placeholder;
+  if (enabled) userInput.focus();
+}
+
+function showToast(msg) {
+  var w = document.getElementById('toast-wrap');
+  var t = document.createElement('div');
+  t.className = 'np-toast';
+  t.innerHTML =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
+    '<span>' + esc(msg) + '</span>';
+  w.appendChild(t);
+  setTimeout(function() {
+    t.style.animation = 'np-toast-out 0.3s ease-out forwards';
+    setTimeout(function() { t.remove(); }, 300);
+  }, 2500);
+}
+
+// ════════════════════════════════════════════
+// 메시지 렌더러
+// ════════════════════════════════════════════
+var AI_AVATAR =
+  '<div class="w-10 h-10 rounded-full bg-primary-500 flex items-center justify-center shrink-0" style="margin-top:2px;">' +
+    '<svg width="20" height="20" viewBox="0 0 32 32" fill="none">' +
+      '<path d="M16 2L28.7 9.5V24.5L16 32L3.3 24.5V9.5L16 2Z" fill="white"/>' +
+      '<path d="M11 10h2.5l5 12H16l-1.2-3H10l-1.2 3H6.5L11 10Zm2.8 7-1.8-4.5L10.2 17h3.6Z" fill="#ff7f65"/>' +
+    '</svg>' +
+  '</div>';
+
+function addTyping() {
+  var el = document.createElement('div');
+  el.id = 'typing';
+  el.className = 'flex items-start gap-3 msg-in';
+  el.innerHTML = AI_AVATAR +
+    '<div class="bg-neutral-0 border border-neutral-200 rounded-card px-5 py-4 flex gap-2 items-center">' +
+    '<span class="td"></span><span class="td"></span><span class="td"></span></div>';
+  msgInner.appendChild(el);
+  scrollBottom();
+}
+
+function removeTyping() {
+  var el = document.getElementById('typing');
+  if (el) el.remove();
+}
+
+function addAI(html) {
+  var el = document.createElement('div');
+  el.className = 'flex items-start gap-3 msg-in';
+  el.innerHTML = AI_AVATAR +
+    '<div class="flex-1 min-w-0">' +
+      '<div class="bg-neutral-0 border border-neutral-200 rounded-card p-4 md:p-5">' + html + '</div>' +
+    '</div>';
+  msgInner.appendChild(el);
+  scrollBottom();
+  return el;
+}
+
+function addUser(text) {
+  var el = document.createElement('div');
+  el.className = 'flex justify-end msg-in';
+  el.innerHTML =
+    '<div class="bg-primary-500 text-neutral-0 rounded-card p-4 md:p-5" style="max-width:85%;">' +
+    '<p class="text-lg leading-relaxed">' + esc(text) + '</p></div>';
+  msgInner.appendChild(el);
+  scrollBottom();
+}
+
+function aiSay(html, delay) {
+  delay = delay || 900;
+  return new Promise(function(resolve) {
+    addTyping();
+    setTimeout(function() {
+      removeTyping();
+      resolve(addAI(html));
+    }, delay);
+  });
+}
+
+// ════════════════════════════════════════════
+// 업종 / 직무 감지
+// ════════════════════════════════════════════
+function detectIndustry(company) {
+  var c = company;
+  if (/병원|의원|클리닉|요양원|헬스|의료|한의원|치과|약국/.test(c)) return { label: '의료·헬스케어', icon: '🏥' };
+  if (/은행|금융|보험|증권|투자|캐피탈|카드/.test(c))              return { label: '금융·보험', icon: '🏦' };
+  if (/학교|학원|교육|대학|유치원|어린이집|아카데미/.test(c))       return { label: '교육·학습', icon: '📚' };
+  if (/호텔|리조트|여행|관광|펜션|모텔/.test(c))                    return { label: '숙박·관광', icon: '🏨' };
+  if (/마트|백화점|유통|쇼핑|편의점|슈퍼|소매/.test(c))             return { label: '유통·소매', icon: '🛒' };
+  if (/건설|부동산|건축|시공|인테리어/.test(c))                      return { label: '건설·부동산', icon: '🏗️' };
+  if (/제조|공장|생산|플랜트|산업/.test(c))                          return { label: '제조·생산', icon: '🏭' };
+  if (/식당|레스토랑|카페|음식|외식|푸드|베이커리/.test(c))          return { label: '식음료·외식', icon: '🍽️' };
+  if (/물류|배송|택배|운송|화물/.test(c))                            return { label: '물류·운송', icon: '🚚' };
+  if (/IT|소프트웨어|앱|플랫폼|테크|디지털/.test(c))                return { label: 'IT·테크', icon: '💻' };
+  return { label: '기업 서비스', icon: '🏢' };
+}
+
+function detectJobType(job) {
+  if (/영업|판매|세일즈|영업관리/.test(job))                return 'sales';
+  if (/경비|보안|시설|관리원|청소|환경미화/.test(job))      return 'facility';
+  if (/요리|주방|조리|셰프|조리사/.test(job))               return 'kitchen';
+  if (/운전|배달|물류|배송|택배|기사/.test(job))            return 'driver';
+  if (/간호|요양|돌봄|케어|사회복지/.test(job))             return 'care';
+  if (/사무|행정|총무|비서|회계|경리/.test(job))            return 'office';
+  if (/상담|고객|CS|서비스|안내/.test(job))                 return 'cs';
+  return 'general';
+}
+
+// ════════════════════════════════════════════
+// 브리핑 콘텐츠 생성
+// ════════════════════════════════════════════
+function generateBriefing(company, job) {
+  var ind     = detectIndustry(company);
+  var jobType = detectJobType(job);
+
+  // ── 1. 간략한 설명 ──────────────────────────
+  var headlineTexts = {
+    '의료·헬스케어':
+      company + '은(는) 지역 사회를 위한 의료·헬스케어 서비스를 제공하는 기관입니다. ' +
+      '고령화 사회에 맞춰 시니어 케어 서비스와 재활 프로그램을 확대하고 있으며, ' +
+      '풍부한 임상 경험을 갖춘 인력을 꾸준히 채용하고 있습니다. ' +
+      job + ' 직무는 현장 중심의 업무가 많아 경험과 성실함이 높이 평가됩니다.',
+    '금융·보험':
+      company + '은(는) 안정적인 수익 구조를 갖춘 금융·보험 분야의 기업입니다. ' +
+      '최근 고객 대면 서비스 강화와 시니어 고객층 확대에 집중하고 있습니다. ' +
+      '체계적인 내부 교육 시스템을 운영하며, ' +
+      job + ' 직무에서는 고객 신뢰 형성과 꼼꼼한 업무 처리 능력이 핵심입니다.',
+    '교육·학습':
+      company + '은(는) 체계적인 교육 서비스를 제공하는 교육 기관입니다. ' +
+      '학습자 중심의 교육 문화를 강조하며, ' +
+      '경험 있는 교육 인력과 행정 지원 인력을 지속적으로 채용하고 있습니다. ' +
+      job + ' 직무는 소통 능력과 책임감이 특히 중요하게 평가됩니다.',
+    '숙박·관광':
+      company + '은(는) 고품질 서비스를 제공하는 숙박·관광 분야 기업입니다. ' +
+      '친절한 서비스와 청결한 환경 유지에 높은 기준을 두고 있으며, ' +
+      '성실하고 고객 응대 경험이 풍부한 시니어 인재를 선호합니다. ' +
+      job + ' 직무는 서비스 마인드와 체력적 성실함이 요구됩니다.',
+    '유통·소매':
+      company + '은(는) 지역 내 생활 밀착형 유통·소매 서비스를 운영하는 기업입니다. ' +
+      '고객 응대와 재고 관리, 매장 운영에 경험 있는 인력을 꾸준히 채용하고 있습니다. ' +
+      job + ' 직무는 고객과의 소통과 현장 감각이 중요하며, 시니어 직원의 인생 경험이 강점이 됩니다.',
+    '건설·부동산':
+      company + '은(는) 건설·부동산 분야에서 안정적으로 사업을 운영하는 기업입니다. ' +
+      '현장 관리와 품질 유지에 높은 기준을 적용하며, ' +
+      '풍부한 현장 경험을 가진 시니어 인력을 적극적으로 채용하고 있습니다. ' +
+      job + ' 직무는 현장 안전과 업무 정확성이 핵심 역량입니다.',
+    '제조·생산':
+      company + '은(는) 생산·제조 분야에서 안정적인 운영을 이어가고 있는 기업입니다. ' +
+      '숙련된 기능 인력과 공정 관리 능력을 갖춘 인재를 꾸준히 확보하고 있습니다. ' +
+      job + ' 직무에서는 꼼꼼한 품질 의식과 안전 준수가 가장 중요합니다.',
+    '식음료·외식':
+      company + '은(는) 식음료·외식 분야에서 운영되는 기업입니다. ' +
+      '위생 관리와 맛의 일관성을 중시하며, ' +
+      '경험 있는 조리 및 홀 서비스 인력을 필요로 합니다. ' +
+      job + ' 직무는 위생 의식, 팀워크, 서비스 마인드가 높이 평가됩니다.',
+    '물류·운송':
+      company + '은(는) 물류·운송 서비스를 운영하는 기업입니다. ' +
+      '안전 운행과 정시 배송에 높은 기준을 두고 있으며, ' +
+      '책임감 있는 운전 경력자를 우대합니다. ' +
+      job + ' 직무는 안전 의식과 성실한 근무 태도가 가장 중요한 평가 기준입니다.',
+    '기업 서비스':
+      company + '은(는) 다양한 서비스를 제공하며 꾸준히 성장하고 있는 기업입니다. ' +
+      '안정적인 조직 문화와 경험 중심의 채용 방침으로 시니어 인재를 환영합니다. ' +
+      job + ' 직무에서는 맡은 역할에 대한 책임감과 협업 능력이 중점적으로 평가됩니다.'
+  };
+
+  var headline = headlineTexts[ind.label] || headlineTexts['기업 서비스'];
+
+  // ── 2. 최근 핵심 이슈 ───────────────────────
+  var issuesByIndustry = {
+    '의료·헬스케어': [
+      { badge: 'np-badge-warning', title: '의료 인력 부족 심화', detail: '전국적인 간호·요양 인력 부족으로 경력 단절 시니어 재취업 문이 넓어지고 있습니다. ' + company + ' 역시 적극적인 인력 충원을 추진 중입니다.' },
+      { badge: 'np-badge-info',    title: '시니어 케어 서비스 확대', detail: '고령화 사회에 대응해 재가 방문 케어, 주간 보호 서비스 등 신규 프로그램을 확충하고 있습니다. 관련 직무 채용이 늘고 있습니다.' },
+      { badge: 'np-badge-success', title: '정부 지원 확대', detail: '장기요양 급여 수가 인상으로 기관 운영이 안정화되고 있으며, 직원 처우 개선도 함께 이루어지는 추세입니다.' }
+    ],
+    '금융·보험': [
+      { badge: 'np-badge-warning', title: '고금리 환경 지속', detail: '높은 이자율로 고객 상담 수요가 늘고 있어, 대면 영업·상담 인력에 대한 채용 수요가 증가하고 있습니다.' },
+      { badge: 'np-badge-info',    title: '디지털 전환 병행', detail: '앱·온라인 채널 강화와 함께 고령 고객 대상 대면 서비스도 유지하고 있어, 시니어 상담 인력의 역할이 중요해지고 있습니다.' },
+      { badge: 'np-badge-success', title: '시니어 금융 상품 출시', detail: '은퇴 자산 관리, 연금 상품 등 시니어 특화 금융 상품 라인업이 늘어나면서 관련 설명·상담 업무 수요도 증가하고 있습니다.' }
+    ],
+    '교육·학습': [
+      { badge: 'np-badge-warning', title: '학령 인구 감소', detail: '초중고 학생 수 감소로 일부 사업 부문에 변화가 있지만, 시니어 평생 교육 및 직업 훈련 시장은 오히려 성장하고 있습니다.' },
+      { badge: 'np-badge-info',    title: '비대면·혼합 교육 확대', detail: '온·오프라인 혼합 교육 방식이 확산되어, 현장 행정 및 교육 지원 업무의 중요성이 높아지고 있습니다.' },
+      { badge: 'np-badge-success', title: '정부 교육 투자 확대', detail: '평생 직업 교육 예산 확대로 지역 교육 기관들의 운영이 안정화되고 있으며, 관련 인력 채용도 늘고 있습니다.' }
+    ],
+    '유통·소매': [
+      { badge: 'np-badge-warning', title: '온라인 쇼핑 경쟁 심화', detail: '이커머스 성장으로 오프라인 매장은 고객 경험을 차별화하는 전략을 강화하고 있어, 경험 있는 대면 서비스 인력의 중요성이 높아지고 있습니다.' },
+      { badge: 'np-badge-info',    title: '시니어 친화 매장 확대', detail: '큰 글씨 안내판, 친절한 안내 직원 배치 등 시니어 고객을 위한 환경 개선이 이루어지고 있으며, 관련 인력 채용이 증가 추세입니다.' },
+      { badge: 'np-badge-success', title: '지역 고용 연계 확대', detail: '지역 밀착형 매장 운영 강화로 지역 주민, 특히 시니어 인력 채용을 늘리는 방향으로 채용 정책이 변화하고 있습니다.' }
+    ],
+    '기업 서비스': [
+      { badge: 'np-badge-warning', title: '인력 수급 불균형', detail: '경험 있는 중장년 인력에 대한 기업 수요는 높지만 구인에 어려움을 겪는 경우가 많아, 시니어 지원자에게 기회가 많아지고 있습니다.' },
+      { badge: 'np-badge-info',    title: '고령 친화 일자리 확대', detail: '정부와 민간 모두 시니어 적합 직무를 발굴하고 있으며, 유연 근무·단시간 근로 옵션을 제공하는 기업이 증가하고 있습니다.' },
+      { badge: 'np-badge-success', title: '경험 가치 재평가', detail: '수십 년의 현장 경험과 노하우를 가진 시니어 인력의 가치를 높이 평가하는 채용 문화가 확산되고 있습니다.' }
+    ]
+  };
+
+  var issues = issuesByIndustry[ind.label] || issuesByIndustry['기업 서비스'];
+
+  // ── 3. 예상 질문과 답변 ─────────────────────
+  var qaByJobType = {
+    sales: [
+      { q: company + '에 지원하신 이유와, ' + job + ' 직무에서 본인의 강점이 무엇인지 말씀해 주세요.',
+        a: '오랜 영업·판매 경험을 바탕으로 고객과의 신뢰 형성 능력이 가장 큰 강점임을 구체적인 사례와 함께 설명하세요. "○○에서 ○년간 ○○ 영업을 담당하며 고객 재구매율을 높인 경험이 있습니다"처럼 수치를 포함하면 효과적입니다.' },
+      { q: '어려운 고객을 만났을 때 어떻게 대처하셨나요?',
+        a: '"고객의 불만을 경청하고, 즉시 해결 가능한 부분을 먼저 처리했습니다"처럼 경청→공감→해결 순서로 답하세요. 실제 경험을 짧게 곁들이면 더욱 신뢰감을 줍니다.' },
+      { q: '판매 목표를 달성하지 못했을 때 어떻게 하셨나요?',
+        a: '원인을 분석하고 방법을 바꿔 다시 도전했다는 식으로 답하되, 포기하지 않는 성실함을 강조하세요. 숫자나 구체적 상황을 함께 말하면 설득력이 높아집니다.' }
+    ],
+    facility: [
+      { q: '경비·시설 관리 업무에서 가장 중요하게 생각하시는 것이 무엇인가요?',
+        a: '"입주민과 방문객의 안전을 최우선으로, 규정과 절차를 반드시 지키는 것이 중요합니다"라고 답하고, 과거 긴급 상황을 침착하게 처리한 경험을 함께 이야기하면 좋습니다.' },
+      { q: '야간 근무나 교대 근무에 대해 어떻게 생각하시나요?',
+        a: '건강 상태와 가정 상황을 고려했을 때 문제가 없다면 명확하게 "가능합니다"라고 말하고, 규칙적인 생활 패턴을 유지하며 성실하게 근무하겠다는 의지를 표현하세요.' },
+      { q: '입주민이나 방문객과 갈등이 생겼을 때 어떻게 대처하시겠어요?',
+        a: '"먼저 경청하고 규정 내에서 최대한 도움이 되는 방향을 찾겠습니다. 해결이 어려운 경우 상위 관리자에게 바로 보고하겠습니다"처럼 원칙과 소통을 함께 강조하세요.' }
+    ],
+    kitchen: [
+      { q: '어떤 음식을 주로 만들어 오셨나요? 가장 자신 있는 메뉴는 무엇인가요?',
+        a: '구체적인 음식 종류와 경력을 이야기하세요. "○○식당에서 ○년간 한식 주방을 담당했으며, 찌개류와 반찬 조리에 자신 있습니다"처럼 직접적으로 답하면 좋습니다.' },
+      { q: '주방 위생 관리는 어떻게 하셨나요?',
+        a: '"식재료 보관 온도 관리, 조리 도구 소독, 개인 위생(손 씻기, 위생모 착용)을 철저히 지켰습니다"처럼 구체적인 위생 수칙을 예시로 들어 답하세요.' },
+      { q: '바쁜 점심·저녁 시간대에 많은 주문을 처리해 본 경험이 있으신가요?',
+        a: '"○○명 이상이 오는 피크 타임을 ○년간 경험했습니다. 미리 재료를 준비해 두고 순서를 정해 처리하는 방식으로 빠르게 대응했습니다"처럼 구체적 경험을 이야기하세요.' }
+    ],
+    driver: [
+      { q: '운전 경력과 보유하신 운전 면허 종류를 말씀해 주세요.',
+        a: '보유 면허 종류(1종 보통/대형 등), 총 운전 경력 연수, 주로 운전하던 차량 종류(승용차/1톤 트럭/버스 등)를 명확하게 답하세요. 무사고 경력이 있다면 반드시 강조하세요.' },
+      { q: '안전 운행을 위해 평소에 어떤 노력을 하셨나요?',
+        a: '"출발 전 차량 점검, 과속 금지, 졸음 운전 방지를 위한 충분한 수면, 배송 기간 중 정기적인 휴식"처럼 구체적인 안전 습관을 이야기하세요.' },
+      { q: '길을 모르거나 배송지를 찾지 못할 때 어떻게 하셨나요?',
+        a: '"네비게이션을 적극 활용하고, 그래도 모를 경우 수신인에게 바로 연락해 확인했습니다. 지연이 예상될 경우 미리 담당자에게 보고했습니다"처럼 커뮤니케이션을 강조하세요.' }
+    ],
+    care: [
+      { q: '요양·돌봄 업무를 선택하신 이유가 무엇인가요?',
+        a: '단순히 "일이 필요해서"보다는 "사람을 돕는 일에 보람을 느끼기 때문"이라는 진심 어린 동기를 이야기하고, 관련 경험(가족 간병 경험 포함)을 함께 말씀하시면 좋습니다.' },
+      { q: '어르신이 거부감을 보이거나 협조하지 않을 때 어떻게 대처하시겠어요?',
+        a: '"강요하지 않고 어르신의 속도에 맞춰 천천히 신뢰를 쌓겠습니다. 먼저 좋아하시는 것을 여쭤보고 편안하게 느끼실 수 있도록 노력하겠습니다"처럼 공감과 인내를 강조하세요.' },
+      { q: '체력적으로 힘든 업무인데, 건강 관리는 어떻게 하고 계신가요?',
+        a: '현재 건강 상태와 평소 운동·생활 습관을 간단히 말씀하시고, "정기적으로 건강 검진을 받으며 꾸준히 체력 관리를 하고 있습니다"처럼 구체적으로 답하세요.' }
+    ],
+    office: [
+      { q: company + '에 지원하신 이유와, ' + job + ' 업무에서 본인이 잘할 수 있는 부분을 말씀해 주세요.',
+        a: '해당 기업의 특성과 자신의 강점을 연결하여 설명하세요. "○○ 분야에서 ○년간 행정 업무를 담당해 문서 관리, 일정 조율, 대외 커뮤니케이션에 익숙합니다"처럼 구체적인 역량을 이야기하세요.' },
+      { q: '컴퓨터나 사무 프로그램 활용 능력은 어느 정도이신가요?',
+        a: '사용 가능한 프로그램(한글, 엑셀, 워드, 파워포인트 등)과 활용 수준을 솔직하게 말씀하세요. 부족한 부분이 있다면 "빠르게 배울 자신이 있습니다"라고 덧붙여도 좋습니다.' },
+      { q: '여러 업무가 동시에 주어질 때 어떻게 우선순위를 정하시나요?',
+        a: '"마감 기한과 중요도를 기준으로 목록을 만들고, 급한 일부터 처리합니다. 헷갈릴 때는 담당자에게 확인해 실수를 줄입니다"처럼 체계적인 업무 방식을 이야기하세요.' }
+    ],
+    cs: [
+      { q: '고객 응대 중 가장 어려웠던 상황과 그 해결 방법을 말씀해 주세요.',
+        a: '실제 경험을 바탕으로 상황 → 내 대응 → 결과 순서로 말씀하시면 좋습니다. "끝까지 경청하고 고객이 원하는 바를 파악한 후 가능한 범위에서 최선을 다해 해결했습니다"를 중심으로 하세요.' },
+      { q: '상담 중 잘 모르는 질문을 받으면 어떻게 하시겠어요?',
+        a: '"모른다고 바로 끊지 않고, 잠시 기다려 달라고 양해를 구한 후 담당 부서에 확인해서 정확한 답변을 드리겠습니다"처럼 책임감 있는 태도를 강조하세요.' },
+      { q: company + ' 서비스를 이용해 본 적이 있으신가요? 어떤 인상이셨나요?',
+        a: '지원 전에 해당 기업의 서비스를 직접 이용해 보거나 홈페이지를 충분히 살펴보세요. 긍정적인 인상과 함께 개선하고 싶은 점을 하나 정도 언급하면 성의 있는 답변이 됩니다.' }
+    ],
+    general: [
+      { q: company + '에 지원하신 이유와, ' + job + ' 직무에 본인이 적합한 이유를 말씀해 주세요.',
+        a: '회사에 대해 미리 조사한 내용을 바탕으로, 자신의 경험과 강점을 해당 직무와 연결해 설명하세요. 단순히 "가깝기 때문"보다는 일에 대한 의욕과 역량을 중심으로 이야기하는 것이 좋습니다.' },
+      { q: '이전 직장에서 가장 기억에 남는 성과나 경험을 이야기해 주세요.',
+        a: '"○○ 업무를 맡아 ○○한 성과를 냈습니다"처럼 구체적 상황과 결과를 함께 말씀하세요. 수치나 인정받은 경험을 포함하면 더욱 효과적입니다.' },
+      { q: '나이나 체력에 대해 우려하는 질문을 받는다면 어떻게 답하시겠어요?',
+        a: '"꾸준한 건강 관리로 업무에 지장이 없으며, 오랜 경험에서 나오는 판단력과 성실함이 제 강점입니다"처럼 자신감 있고 긍정적인 답변을 준비하세요.' }
+    ]
+  };
+
+  var qa = qaByJobType[jobType] || qaByJobType['general'];
+
+  // ── 4. 주의할점 ─────────────────────────────
+  var cautionsByIndustry = {
+    '의료·헬스케어': [
+      { icon: '⚠️', title: '자격증·면허 사전 확인', detail: '요양보호사 자격증, 간호조무사 면허 등 필수 자격 취득 여부를 미리 확인하고 지원서에 명확히 기재하세요.' },
+      { icon: '💬', title: '부드럽고 따뜻한 말투', detail: '어르신이나 환자를 대하는 직무인 만큼 면접에서도 친절하고 차분한 태도를 일관되게 보여주세요.' },
+      { icon: '📋', title: '감염·위생 규정 숙지', detail: '기관별 위생 관리 규정이 엄격하므로, 기본적인 감염 예방 수칙(손 씻기, 마스크 착용 등)에 대한 인식을 면접에서 자연스럽게 드러내세요.' }
+    ],
+    '금융·보험': [
+      { icon: '📝', title: '금융 상품 기초 지식 준비', detail: '주요 금융 상품(예금, 보험, 펀드 등)의 기본 개념을 미리 익혀두면 면접에서 자신감 있게 답할 수 있습니다.' },
+      { icon: '⚠️', title: '개인정보 보호 의식 강조', detail: '금융 분야는 고객 정보 보호가 매우 중요합니다. 과거 업무에서 정보 보안을 어떻게 지켰는지 사례를 준비해 두세요.' },
+      { icon: '🎯', title: '영업 목표에 대한 현실적 태도', detail: '목표 달성 압박이 있을 수 있습니다. "도전적이지만 성실하게 임하겠다"는 현실적이면서 긍정적인 태도를 보여주세요.' }
+    ],
+    '유통·소매': [
+      { icon: '🦶', title: '장시간 서서 일하는 체력', detail: '매장 근무는 오랜 시간 서 있어야 합니다. 체력적으로 문제없음을 자신감 있게 말하고, 건강 관리 습관을 함께 이야기하세요.' },
+      { icon: '😊', title: '밝고 친절한 첫인상', detail: '유통·소매업에서 고객 응대 태도는 채용의 핵심 기준입니다. 면접 시작부터 환한 표정과 친절한 태도를 유지하세요.' },
+      { icon: '📦', title: '재고·물품 관리 경험 어필', detail: '상품 입고, 진열, 재고 확인 등 현장 업무 경험이 있다면 구체적으로 이야기하면 큰 강점이 됩니다.' }
+    ],
+    '기업 서비스': [
+      { icon: '🧭', title: '지원 직무 구체적으로 파악', detail: '면접 전에 ' + company + '의 채용 공고를 다시 꼼꼼히 읽고, 담당 업무와 요구 역량을 정확히 파악해 두세요.' },
+      { icon: '👔', title: '단정한 복장과 시간 엄수', detail: '첫인상이 채용에 미치는 영향이 큽니다. 면접 당일 단정한 복장을 준비하고 최소 10분 전에 도착하세요.' },
+      { icon: '💡', title: '퇴직 이유는 간결하고 긍정적으로', detail: '이전 직장 퇴직 이유를 부정적으로 말하면 인상이 나빠질 수 있습니다. "새로운 도전을 원했습니다", "더 성장할 기회를 찾았습니다"처럼 긍정적으로 표현하세요.' }
+    ]
+  };
+
+  var cautions = cautionsByIndustry[ind.label] || cautionsByIndustry['기업 서비스'];
+
+  // ── 5. 출처 ─────────────────────────────────
+  var today = new Date();
+  var dateStr = today.getFullYear() + '.' + String(today.getMonth() + 1).padStart(2, '0');
+
+  var sources = [
+    { icon: '🌐', name: company + ' 공식 홈페이지 · 채용 공고', date: dateStr, note: '기업 소개 및 채용 정보' },
+    { icon: '💬', name: '잡플래닛 (Jobplanet) — 기업 리뷰 및 면접 후기', date: dateStr, note: '현직·전직 직원 평점 및 면접 경험담' },
+    { icon: '🔍', name: '사람인 · 워크넷 채용 공고', date: dateStr, note: '직무 요건 및 우대 조건 참고' },
+    { icon: '📰', name: '네이버 뉴스 — ' + company + ' 관련 최신 기사', date: dateStr, note: '최근 기업 동향 및 핵심 이슈' }
+  ];
+
+  return { ind, headline, issues, qa, cautions, sources };
+}
+
+// ════════════════════════════════════════════
+// 섹션 렌더러
+// ════════════════════════════════════════════
+function renderHeadline(data) {
+  return (
+    '<div class="flex items-center gap-2 mb-3">' +
+      '<span class="np-badge np-badge-info">기업 개요</span>' +
+      '<span class="text-base font-bold text-neutral-500">' + esc(data.ind.icon) + ' ' + esc(data.ind.label) + '</span>' +
+    '</div>' +
+    '<p class="text-lg text-neutral-900 leading-relaxed">' + esc(data.headline) + '</p>'
+  );
+}
+
+function renderIssues(data) {
+  var html =
+    '<div class="flex items-center gap-2 mb-4">' +
+      '<span class="np-badge np-badge-warning">최근 핵심 이슈</span>' +
+    '</div>';
+
+  data.issues.forEach(function(issue, i) {
+    html +=
+      '<div class="issue-item' + (i === 0 ? ' pt-0' : '') + '">' +
+        '<div class="flex items-center gap-2 mb-1">' +
+          '<span class="np-badge ' + issue.badge + '">' + esc(issue.title) + '</span>' +
+        '</div>' +
+        '<p class="text-base text-neutral-700 leading-relaxed">' + esc(issue.detail) + '</p>' +
+      '</div>';
+  });
+
+  return html;
+}
+
+function renderQA(data) {
+  var html =
+    '<div class="flex items-center gap-2 mb-4">' +
+      '<span class="np-badge np-badge-success">예상 질문과 답변</span>' +
+    '</div>';
+
+  data.qa.forEach(function(item, i) {
+    html +=
+      '<div class="qa-item' + (i === 0 ? ' pt-0' : '') + '">' +
+        '<div class="flex gap-2 items-start mb-2">' +
+          '<span class="shrink-0 w-6 h-6 rounded-full bg-primary-100 text-primary-500 text-sm font-bold flex items-center justify-center" style="flex-shrink:0;">Q</span>' +
+          '<p class="text-base font-semibold text-neutral-900 leading-relaxed">' + esc(item.q) + '</p>' +
+        '</div>' +
+        '<div class="flex gap-2 items-start">' +
+          '<span class="shrink-0 w-6 h-6 rounded-full bg-success-100 text-success-500 text-sm font-bold flex items-center justify-center" style="flex-shrink:0;">A</span>' +
+          '<p class="text-base text-neutral-700 leading-relaxed">' + esc(item.a) + '</p>' +
+        '</div>' +
+      '</div>';
+  });
+
+  return html;
+}
+
+function renderCautions(data) {
+  var html =
+    '<div class="flex items-center gap-2 mb-4">' +
+      '<span class="np-badge np-badge-error">주의할 점</span>' +
+    '</div>';
+
+  data.cautions.forEach(function(item) {
+    html +=
+      '<div class="caution-item">' +
+        '<span class="text-xl shrink-0" style="line-height:1.6;">' + item.icon + '</span>' +
+        '<div>' +
+          '<p class="text-base font-bold text-neutral-900 mb-1">' + esc(item.title) + '</p>' +
+          '<p class="text-base text-neutral-700 leading-relaxed">' + esc(item.detail) + '</p>' +
+        '</div>' +
+      '</div>';
+  });
+
+  return html;
+}
+
+function renderSources(data) {
+  var html =
+    '<div class="flex items-center gap-2 mb-4">' +
+      '<span class="np-badge np-badge-neutral">출처</span>' +
+    '</div>' +
+    '<p class="text-sm text-neutral-400 mb-3 leading-relaxed">아래 채널에서 추가 정보를 확인해 보세요.</p>';
+
+  data.sources.forEach(function(src) {
+    html +=
+      '<div class="source-item">' +
+        '<span class="text-lg shrink-0">' + src.icon + '</span>' +
+        '<div class="flex-1 min-w-0">' +
+          '<p class="text-base font-medium text-neutral-900">' + esc(src.name) + '</p>' +
+          '<p class="text-sm text-neutral-400">' + esc(src.note) + ' · ' + esc(src.date) + '</p>' +
+        '</div>' +
+      '</div>';
+  });
+
+  html +=
+    '<div class="mt-5 pt-4 border-t border-neutral-100">' +
+      '<p class="text-sm text-neutral-400 leading-relaxed">' +
+        '⚠️ 위 내용은 AI가 공개 정보를 바탕으로 생성한 참고용 브리핑입니다. 중요한 결정 전에는 반드시 공식 채널에서 최신 정보를 확인하세요.' +
+      '</p>' +
+    '</div>';
+
+  return html;
+}
+
+// ════════════════════════════════════════════
+// 대화 흐름
+// ════════════════════════════════════════════
+async function startConversation() {
+  setInput(false);
+
+  await aiSay(
+    '<p class="text-lg text-neutral-900 leading-relaxed">' +
+    '안녕하세요, <strong>' + esc(USER.name) + '님</strong>! 반갑습니다. 😊<br>' +
+    '저는 AI 기업 브리핑 어시스턴트예요. 면접 전에 기업을 빠르게 파악할 수 있도록 도와드릴게요.</p>', 700);
+
+  await aiSay(
+    '<p class="text-lg text-neutral-900 font-medium mb-2">아래 5가지 내용을 알려드릴게요.</p>' +
+    '<div class="flex flex-col gap-2">' +
+      '<div class="flex items-center gap-2"><span class="np-badge np-badge-info">기업 개요</span><span class="text-base text-neutral-600">기업 성격과 특징</span></div>' +
+      '<div class="flex items-center gap-2"><span class="np-badge np-badge-warning">핵심 이슈</span><span class="text-base text-neutral-600">최근 주목할 동향</span></div>' +
+      '<div class="flex items-center gap-2"><span class="np-badge np-badge-success">예상 질문</span><span class="text-base text-neutral-600">직무별 면접 준비</span></div>' +
+      '<div class="flex items-center gap-2"><span class="np-badge np-badge-error">주의할 점</span><span class="text-base text-neutral-600">면접 전 꼭 알아둘 사항</span></div>' +
+      '<div class="flex items-center gap-2"><span class="np-badge np-badge-neutral">출처</span><span class="text-base text-neutral-600">참고 정보 채널</span></div>' +
+    '</div>', 1000);
+
+  await aiSay(
+    '<p class="text-lg text-neutral-900 font-medium mb-2">먼저 <strong>지원하실 기업명</strong>을 입력해 주세요.</p>' +
+    '<p class="text-base text-neutral-500">예: 삼성서울병원, 신한은행 강남지점, 이마트 분당점</p>', 900);
+
+  chatState = 'company_input';
+  setInput(true, '지원하실 기업명을 입력하세요...');
+}
+
+async function continueAfterCompany() {
+  await aiSay(
+    '<p class="text-lg text-neutral-900 font-medium mb-2"><strong>' + esc(USER.company) + '</strong> 군요! 알겠습니다. 😊<br>이번에는 <strong>지원 직무</strong>를 입력해 주세요.</p>' +
+    '<p class="text-base text-neutral-500">예: 요양보호사, 경비원, 영업사원, 사무직, 조리사</p>', 900);
+
+  chatState = 'job_input';
+  setInput(true, '지원하실 직무를 입력하세요...');
+}
+
+async function runBriefing() {
+  setInput(false, '브리핑을 생성 중입니다...');
+  chatState = 'briefing';
+
+  await aiSay(
+    '<p class="text-base font-semibold text-neutral-500 mb-3">아래 정보로 브리핑을 생성할게요.</p>' +
+    '<div class="flex flex-col">' +
+      '<div class="flex gap-3 py-2.5 border-b border-neutral-100"><span class="text-base text-neutral-400 w-20 shrink-0">이름</span><span class="text-lg font-medium text-neutral-900">' + esc(USER.name) + '</span></div>' +
+      '<div class="flex gap-3 py-2.5 border-b border-neutral-100"><span class="text-base text-neutral-400 w-20 shrink-0">지원 기업</span><span class="text-lg font-medium text-primary-500">' + esc(USER.company) + '</span></div>' +
+      '<div class="flex gap-3 py-2.5"><span class="text-base text-neutral-400 w-20 shrink-0">지원 직무</span><span class="text-lg font-medium text-primary-500">' + esc(USER.job) + '</span></div>' +
+    '</div>', 900);
+
+  await aiSay(
+    '<div class="flex items-center gap-3">' +
+      '<div class="np-spinner np-spinner-sm"></div>' +
+      '<p class="text-lg text-neutral-700">기업 정보를 분석하고 있어요...</p>' +
+    '</div>', 1800);
+
+  var data = generateBriefing(USER.company, USER.job);
+
+  // 섹션 1: 기업 개요
+  await aiSay(renderHeadline(data), 1200);
+
+  // 섹션 2: 최근 핵심 이슈
+  await aiSay(renderIssues(data), 1400);
+
+  // 섹션 3: 예상 질문과 답변
+  await aiSay(renderQA(data), 1400);
+
+  // 섹션 4: 주의할 점
+  await aiSay(renderCautions(data), 1200);
+
+  // 섹션 5: 출처 + 액션 버튼
+  await aiSay(renderSources(data), 1000);
+
+  await aiSay(
+    '<p class="text-lg text-neutral-900 mb-5">브리핑이 완료됐어요! 💪<br>이 내용을 참고해 면접을 잘 준비해 보세요. 응원합니다!</p>' +
+    '<div class="flex flex-col gap-3">' +
+      '<button class="np-btn np-btn-primary np-btn-lg w-full" onclick="saveBriefing()">' +
+        '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
+        '브리핑 저장하기' +
+      '</button>' +
+      '<button class="np-btn np-btn-secondary np-btn-lg w-full" onclick="restartBriefing()">' +
+        '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.5"/></svg>' +
+        '다른 기업 브리핑하기' +
+      '</button>' +
+    '</div>', 800);
+
+  chatState = 'complete';
+}
+
+// ════════════════════════════════════════════
+// 메시지 전송 처리
+// ════════════════════════════════════════════
+async function sendMessage() {
+  var text = userInput.value.trim();
+  if (!text) return;
+
+  if (chatState === 'company_input') {
+    USER.company = text;
+    setInput(false);
+    userInput.value = '';
+    userInput.style.height = 'auto';
+    addUser(text);
+    await continueAfterCompany();
+    return;
+  }
+
+  if (chatState === 'job_input') {
+    USER.job = text;
+    setInput(false);
+    userInput.value = '';
+    userInput.style.height = 'auto';
+    addUser(text);
+    await runBriefing();
+    return;
+  }
+}
+
+// ════════════════════════════════════════════
+// 액션
+// ════════════════════════════════════════════
+function saveBriefing() { showToast('브리핑이 저장되었습니다.'); }
+
+async function restartBriefing() {
+  msgInner.innerHTML = '';
+  chatState    = 'init';
+  USER.company = '';
+  USER.job     = '';
+  userInput.value = '';
+  userInput.style.height = 'auto';
+  startConversation();
+}
+
+// ════════════════════════════════════════════
+// 이벤트
+// ════════════════════════════════════════════
+userInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!this.disabled) sendMessage();
+  }
+});
+
+userInput.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 140) + 'px';
+});
+
+// ════════════════════════════════════════════
+// 시작
+// ════════════════════════════════════════════
+lucide.createIcons({ nameAttr: 'data-lucide' });
+startConversation();
+</script>
+
+</body>
+</html>
